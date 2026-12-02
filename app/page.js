@@ -2,12 +2,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import dynamic from "next/dynamic";
 import { supabase } from "@/lib/supabase";
 import { useApp } from "@/components/Providers";
 import FoodModal from "@/components/FoodModal";
-
-const Hero3D = dynamic(() => import("@/components/Hero3D"), { ssr: false });
+import Hero from "@/components/Hero";
 
 export default function HomePage() {
   const router = useRouter();
@@ -76,23 +74,13 @@ export default function HomePage() {
   return (
     <div>
       {/* HERO */}
-      <section className="relative overflow-hidden rounded-3xl border border-zinc-800 bg-gradient-to-br from-orange-500/20 via-zinc-900 to-zinc-950 p-8 md:p-14 mb-10">
-        <div className="relative z-10 max-w-xl">
-          <p className="text-orange-400 font-semibold mb-2">Hot. Fresh. Fast.</p>
-          <h1 className="text-4xl md:text-6xl font-black leading-tight">
-            Cravings delivered in <span className="text-orange-500">minutes.</span>
-          </h1>
-          <p className="mt-4 text-zinc-400">
-            Burgers, pizza, wraps and more, from our kitchen to your door.
-          </p>
-          <a href="#menu" className="inline-block mt-6 rounded-xl bg-orange-500 px-6 py-3 font-bold text-black hover:bg-orange-400">
-            Order now
-          </a>
-        </div>
-        <div className="absolute inset-y-0 right-0 w-1/2 hidden md:block">
-          <Hero3D />
-        </div>
-      </section>
+      <Hero
+        products={products}
+        onBuild={() => {
+          const b = products.find((p) => p.category === "Burgers") || products[0];
+          if (b) setViewing(b);
+        }}
+      />
 
       {/* FILTERS */}
       <section id="menu" className="mb-6 flex flex-col md:flex-row gap-4 md:items-center md:justify-between">
