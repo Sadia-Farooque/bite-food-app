@@ -4,6 +4,9 @@ import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { supabase } from "@/lib/supabase";
 import { useApp } from "@/components/Providers";
+import dynamic from "next/dynamic";
+
+const Hero3D = dynamic(() => import("@/components/Hero3D"), { ssr: false });
 
 export default function HomePage() {
   const router = useRouter();
@@ -84,7 +87,9 @@ export default function HomePage() {
             Order now
           </a>
         </div>
-        <div id="hero-3d" className="absolute inset-y-0 right-0 w-1/2 hidden md:block" />
+                <div className="absolute inset-y-0 right-0 w-1/2 hidden md:block">
+          <Hero3D />
+        </div>
       </section>
 
       {/* FILTERS */}
