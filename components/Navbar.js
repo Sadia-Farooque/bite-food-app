@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useApp } from "./Providers";
 
 export default function Navbar() {
-  const { user, cartCount, logout } = useApp();
+  const { user, cartCount, isAdmin, logout } = useApp();
   const router = useRouter();
 
   async function handleLogout() {
@@ -25,7 +25,9 @@ export default function Navbar() {
           {user ? (
             <>
               <Link href="/orders" className="hover:text-orange-400">My Orders</Link>
-              <Link href="/admin" className="hover:text-orange-400">Admin</Link>
+              {isAdmin && (
+                <Link href="/admin" className="hover:text-orange-400">Admin</Link>
+              )}
               <Link href="/cart" className="hover:text-orange-400">
                 Cart
                 <span className="ml-1 rounded-full bg-orange-500 px-2 py-0.5 text-xs font-bold text-black">

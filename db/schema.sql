@@ -54,3 +54,32 @@ grant usage, select on all sequences in schema public to anon, authenticated;
 alter table order_items drop constraint order_items_product_id_fkey;
 alter table order_items add constraint order_items_product_id_fkey
   foreign key (product_id) references products(id) on delete set null;
+
+  create table admins (email text primary key);
+alter table admins enable row level security;
+grant select on admins to authenticated;
+insert into admins (email) values ('bacha200706@gmail.com');
+
+create policy "see own admin row" on admins for select to authenticated
+  using (email = auth.jwt() ->> 'email');
+
+-- only admins can create/update/delete products
+drop policy "manage products" on products;
+create policy "admins manage products" on products for all to authenticated
+  using (exists (select 1 from admins a where a.email = auth.jwt() ->> 'email'))
+  with check (exists (select 1 from admins a where a.email = auth.jwt() ->> 'email'));
+
+-- checkout reduces stock safely through a function (normal users can't edit products directly)
+create or replace function decrement_stock(pid bigint, qty int)
+returns void language sql security definer set search_path = public as $$
+  update products set stock = greatest(stock - qty, 0) where id = pid;
+$$;
+grant execute on function decrement_stock(bigint, int) to authenticated;
+
+-- admins can see and update ALL orders (for order management)
+create policy "admins read all orders" on orders for select to authenticated
+  using (exists (select 1 from admins a where a.email = auth.jwt() ->> 'email'));
+create policy "admins update orders" on orders for update to authenticated
+  using (exists (select 1 from admins a where a.email = auth.jwt() ->> 'email'));
+create policy "admins read all order items" on order_items for select to authenticated
+  using (exists (select 1 from admins a where a.email = auth.jwt() ->> 'email'));

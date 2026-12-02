@@ -8,7 +8,7 @@ const input = "w-full rounded-lg bg-zinc-900 border border-zinc-700 px-3 py-2 ou
 const empty = { name: "", description: "", category: "", price: "", stock: "", image_url: "" };
 
 export default function AdminPage() {
-  const { user, loading: authLoading } = useApp();
+  const { user, loading: authLoading, isAdmin } = useApp();
   const [products, setProducts] = useState([]);
   const [form, setForm] = useState(empty);
   const [editingId, setEditingId] = useState(null);
@@ -79,7 +79,8 @@ export default function AdminPage() {
   // UPDATE inventory
   async function changeStock(p, amount) {
     const newStock = Math.max(0, p.stock + amount);
-    await supabase.from("products").update({ stock: newStock }).eq("id", p.id);
+    const { error } = await supabase.from("products").update({ stock: newStock }).eq("id", p.id);
+    if (error) return flash(error.message);
     loadProducts();
   }
 
@@ -89,6 +90,15 @@ export default function AdminPage() {
       <p className="text-zinc-400">
         Please <Link href="/login" className="text-orange-400">log in</Link> to access admin.
       </p>
+    );
+  if (!isAdmin)
+    return (
+      <div className="max-w-md mx-auto mt-16 text-center rounded-2xl border border-red-500/30 bg-red-500/10 p-8">
+        <p className="text-4xl mb-3">⛔</p>
+        <h1 className="text-2xl font-bold mb-2">Access denied</h1>
+        <p className="text-zinc-400">This page is for admins only.</p>
+        <Link href="/" className="inline-block mt-5 text-orange-400">← Back to menu</Link>
+      </div>
     );
 
   return (

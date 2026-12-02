@@ -57,12 +57,9 @@ export async function POST(request) {
   );
   if (itemsError) return Response.json({ error: itemsError.message }, { status: 500 });
 
-  // 5. Reduce stock
+   // 5. Reduce stock (secure database function)
   for (const i of cart) {
-    await supabase
-      .from("products")
-      .update({ stock: i.products.stock - i.quantity })
-      .eq("id", i.product_id);
+    await supabase.rpc("decrement_stock", { pid: i.product_id, qty: i.quantity });
   }
 
   // 6. Clear cart
