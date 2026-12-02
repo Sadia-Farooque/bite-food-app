@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { supabaseUrl, supabaseKey } from "@/lib/supabase";
 
 export async function POST(request) {
   const token = request.headers.get("authorization")?.replace("Bearer ", "");
@@ -10,11 +11,9 @@ export async function POST(request) {
   }
 
   // Supabase client acting as the logged-in user (so RLS applies)
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-    { global: { headers: { Authorization: `Bearer ${token}` } } }
-  );
+  const supabase = createClient(supabaseUrl, supabaseKey, {
+    global: { headers: { Authorization: `Bearer ${token}` } },
+  });
 
   const { data: userData } = await supabase.auth.getUser(token);
   const user = userData?.user;
