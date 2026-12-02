@@ -39,8 +39,8 @@ export default function CheckoutPage() {
     setLoading(false);
 
     if (!res.ok) return setError(data.error);
-    await refreshCart();
-    router.push("/orders");
+      await refreshCart();
+    window.location.href = "/orders";
   }
 
   return (
