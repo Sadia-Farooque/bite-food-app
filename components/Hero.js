@@ -26,7 +26,6 @@ export default function Hero({ products = [], onBuild }) {
   return (
     <>
       <section className="relative mb-6 overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950">
-        {/* glowing animated blobs */}
         <motion.div
           animate={{ x: [0, 60, 0], y: [0, 40, 0] }}
           transition={{ duration: 10, repeat: Infinity }}
@@ -37,11 +36,9 @@ export default function Hero({ products = [], onBuild }) {
           transition={{ duration: 12, repeat: Infinity }}
           className="absolute -bottom-40 right-10 h-[28rem] w-[28rem] rounded-full bg-red-600/20 blur-3xl"
         />
-        {/* dot grid */}
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_1px_1px,rgba(255,255,255,0.07)_1px,transparent_0)] [background-size:24px_24px]" />
 
         <div className="relative z-10 grid items-center gap-8 p-8 md:grid-cols-2 md:p-14">
-          {/* LEFT: text */}
           <div>
             <motion.span
               initial={{ opacity: 0, y: 10 }}
@@ -119,7 +116,6 @@ export default function Hero({ products = [], onBuild }) {
             </div>
           </div>
 
-          {/* RIGHT: floating photos + 3D burger */}
           <div className="relative h-[340px] md:h-[460px]">
             {pics.map((p, idx) => (
               <motion.img
@@ -145,5 +141,17 @@ export default function Hero({ products = [], onBuild }) {
         </div>
       </section>
 
-      {/* scrolling ticker */}
-      <div className="mb-10 overflow-hidden rounded-2xl bg-orange-500 py-3"></div>
+      <div className="mb-10 overflow-hidden rounded-2xl bg-orange-500 py-3">
+        <motion.div
+          animate={{ x: ["0%", "-50%"] }}
+          transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
+          className="flex w-max gap-10 whitespace-nowrap text-lg font-black text-black"
+        >
+          {[...ticker, ...ticker].map((t, k) => (
+            <span key={k}>{t}</span>
+          ))}
+        </motion.div>
+      </div>
+    </>
+  );
+}
