@@ -2,9 +2,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
+import dynamic from "next/dynamic";
 import { supabase } from "@/lib/supabase";
 import { useApp } from "@/components/Providers";
-import dynamic from "next/dynamic";
+import FoodModal from "@/components/FoodModal";
 
 const Hero3D = dynamic(() => import("@/components/Hero3D"), { ssr: false });
 
@@ -17,6 +18,7 @@ export default function HomePage() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
   const [message, setMessage] = useState("");
+  const [viewing, setViewing] = useState(null);
 
   useEffect(() => {
     supabase
@@ -87,7 +89,7 @@ export default function HomePage() {
             Order now
           </a>
         </div>
-                <div className="absolute inset-y-0 right-0 w-1/2 hidden md:block">
+        <div className="absolute inset-y-0 right-0 w-1/2 hidden md:block">
           <Hero3D />
         </div>
       </section>
@@ -139,7 +141,8 @@ export default function HomePage() {
             <img
               src={p.image_url || "https://placehold.co/600x400?text=Bite"}
               alt={p.name}
-              className="h-48 w-full object-cover"
+              onClick={() => setViewing(p)}
+              className="h-48 w-full object-cover cursor-pointer"
             />
             <div className="p-5">
               <div className="flex items-start justify-between gap-2">
@@ -147,14 +150,20 @@ export default function HomePage() {
                 <span className="font-bold text-orange-400">Rs. {Number(p.price)}</span>
               </div>
               <p className="mt-1 text-sm text-zinc-400">{p.description}</p>
-              <div className="mt-4 flex items-center justify-between">
-                <span className={`text-xs ${p.stock > 0 ? "text-green-400" : "text-red-400"}`}>
-                  {p.stock > 0 ? `${p.stock} in stock` : "Out of stock"}
-                </span>
+              <p className={`mt-3 text-xs ${p.stock > 0 ? "text-green-400" : "text-red-400"}`}>
+                {p.stock > 0 ? `${p.stock} in stock` : "Out of stock"}
+              </p>
+              <div className="mt-3 flex gap-2">
+                <button
+                  onClick={() => setViewing(p)}
+                  className="flex-1 rounded-lg border border-orange-500/50 px-3 py-2 text-sm text-orange-300 hover:bg-orange-500/10"
+                >
+                  🧊 Build in 3D
+                </button>
                 <button
                   disabled={p.stock <= 0}
                   onClick={() => addToCart(p)}
-                  className="rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-black hover:bg-orange-400 disabled:opacity-40"
+                  className="flex-1 rounded-lg bg-orange-500 px-3 py-2 text-sm font-semibold text-black hover:bg-orange-400 disabled:opacity-40"
                 >
                   Add to cart
                 </button>
@@ -164,9 +173,14 @@ export default function HomePage() {
         ))}
       </div>
 
+      {/* 3D MODAL */}
+      {viewing && (
+        <FoodModal product={viewing} onClose={() => setViewing(null)} onAdd={() => addToCart(viewing)} />
+      )}
+
       {/* TOAST */}
       {message && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 rounded-xl bg-zinc-800 border border-zinc-700 px-5 py-3 shadow-xl">
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[110] rounded-xl bg-zinc-800 border border-zinc-700 px-5 py-3 shadow-xl">
           {message}
         </div>
       )}
