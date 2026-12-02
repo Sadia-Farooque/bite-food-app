@@ -50,3 +50,7 @@ grant usage on schema public to anon, authenticated;
 grant select on public.products to anon, authenticated;
 grant select, insert, update, delete on public.products, public.cart_items, public.orders, public.order_items to authenticated;
 grant usage, select on all sequences in schema public to anon, authenticated;
+
+alter table order_items drop constraint order_items_product_id_fkey;
+alter table order_items add constraint order_items_product_id_fkey
+  foreign key (product_id) references products(id) on delete set null;
