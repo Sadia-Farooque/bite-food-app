@@ -45,3 +45,8 @@ insert into products (name, description, category, price, stock, image_url) valu
 ('Margherita Pizza','Fresh mozzarella, basil','Pizza',1200,15,'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=600'),
 ('Loaded Fries','Cheese sauce, jalapeños','Sides',450,30,'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=600'),
 ('Chocolate Shake','Thick and creamy','Drinks',500,20,'https://images.unsplash.com/photo-1572490122747-3968b75cc699?w=600');
+
+grant usage on schema public to anon, authenticated;
+grant select on public.products to anon, authenticated;
+grant select, insert, update, delete on public.products, public.cart_items, public.orders, public.order_items to authenticated;
+grant usage, select on all sequences in schema public to anon, authenticated;

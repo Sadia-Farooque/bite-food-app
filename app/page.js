@@ -1,69 +1,170 @@
-import Image from "next/image";
+"use client";
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { motion } from "framer-motion";
+import { supabase } from "@/lib/supabase";
+import { useApp } from "@/components/Providers";
 
-export default function Home() {
+export default function HomePage() {
+  const router = useRouter();
+  const { user, refreshCart } = useApp();
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("All");
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    supabase
+      .from("products")
+      .select("*")
+      .order("id")
+      .then(({ data, error }) => {
+        if (error) setError(error.message);
+        else setProducts(data || []);
+        setLoading(false);
+      });
+  }, []);
+
+  const categories = useMemo(
+    () => ["All", ...new Set(products.map((p) => p.category).filter(Boolean))],
+    [products]
+  );
+
+  const filtered = products.filter(
+    (p) =>
+      (category === "All" || p.category === category) &&
+      p.name.toLowerCase().includes(search.toLowerCase())
+  );
+
+  function flash(text) {
+    setMessage(text);
+    setTimeout(() => setMessage(""), 2000);
+  }
+
+  async function addToCart(product) {
+    if (!user) return router.push("/login");
+
+    const { data: existing } = await supabase
+      .from("cart_items")
+      .select("id, quantity")
+      .eq("product_id", product.id)
+      .maybeSingle();
+
+    let result;
+    if (existing) {
+      if (existing.quantity >= product.stock) return flash("No more stock available");
+      result = await supabase
+        .from("cart_items")
+        .update({ quantity: existing.quantity + 1 })
+        .eq("id", existing.id);
+    } else {
+      result = await supabase.from("cart_items").insert({ product_id: product.id, quantity: 1 });
+    }
+
+    if (result.error) return flash(result.error.message);
+    flash(`${product.name} added to cart 🛒`);
+    refreshCart();
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.js
-            </code>{" "}
-            file.
+    <div>
+      {/* HERO */}
+      <section className="relative overflow-hidden rounded-3xl border border-zinc-800 bg-gradient-to-br from-orange-500/20 via-zinc-900 to-zinc-950 p-8 md:p-14 mb-10">
+        <div className="relative z-10 max-w-xl">
+          <p className="text-orange-400 font-semibold mb-2">Hot. Fresh. Fast.</p>
+          <h1 className="text-4xl md:text-6xl font-black leading-tight">
+            Cravings delivered in <span className="text-orange-500">minutes.</span>
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p className="mt-4 text-zinc-400">
+            Burgers, pizza, wraps and more, from our kitchen to your door.
           </p>
+          <a href="#menu" className="inline-block mt-6 rounded-xl bg-orange-500 px-6 py-3 font-bold text-black hover:bg-orange-400">
+            Order now
+          </a>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+        <div id="hero-3d" className="absolute inset-y-0 right-0 w-1/2 hidden md:block" />
+      </section>
+
+      {/* FILTERS */}
+      <section id="menu" className="mb-6 flex flex-col md:flex-row gap-4 md:items-center md:justify-between">
+        <h2 className="text-3xl font-bold">Our Menu</h2>
+        <input
+          placeholder="Search food..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="w-full md:w-72 rounded-lg bg-zinc-900 border border-zinc-700 px-4 py-2.5 outline-none focus:border-orange-500"
+        />
+      </section>
+      <div className="flex flex-wrap gap-2 mb-8">
+        {categories.map((c) => (
+          <button
+            key={c}
+            onClick={() => setCategory(c)}
+            className={`rounded-full px-4 py-1.5 text-sm border ${
+              category === c
+                ? "bg-orange-500 text-black border-orange-500 font-semibold"
+                : "border-zinc-700 hover:bg-zinc-800"
+            }`}
           >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
+            {c}
+          </button>
+        ))}
+      </div>
+
+      {/* STATES */}
+      {loading && <p className="text-zinc-400">Loading menu...</p>}
+      {error && <p className="text-red-400">Error: {error}</p>}
+      {!loading && !error && filtered.length === 0 && (
+        <p className="text-zinc-400">No items match your search.</p>
+      )}
+
+      {/* GRID */}
+      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {filtered.map((p, i) => (
+          <motion.div
+            key={p.id}
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: i * 0.08 }}
+            whileHover={{ y: -6 }}
+            className="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900/60"
+          >
+            <img
+              src={p.image_url || "https://placehold.co/600x400?text=Bite"}
+              alt={p.name}
+              className="h-48 w-full object-cover"
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            <div className="p-5">
+              <div className="flex items-start justify-between gap-2">
+                <h3 className="text-lg font-bold">{p.name}</h3>
+                <span className="font-bold text-orange-400">Rs. {Number(p.price)}</span>
+              </div>
+              <p className="mt-1 text-sm text-zinc-400">{p.description}</p>
+              <div className="mt-4 flex items-center justify-between">
+                <span className={`text-xs ${p.stock > 0 ? "text-green-400" : "text-red-400"}`}>
+                  {p.stock > 0 ? `${p.stock} in stock` : "Out of stock"}
+                </span>
+                <button
+                  disabled={p.stock <= 0}
+                  onClick={() => addToCart(p)}
+                  className="rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-black hover:bg-orange-400 disabled:opacity-40"
+                >
+                  Add to cart
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        ))}
+      </div>
+
+      {/* TOAST */}
+      {message && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 rounded-xl bg-zinc-800 border border-zinc-700 px-5 py-3 shadow-xl">
+          {message}
         </div>
-      </main>
+      )}
     </div>
   );
 }
